@@ -101,6 +101,28 @@ whisper-secrets get https://whisper.example.com/...  # retrieve by URL or ID
 npx skills add quentinved/Whisper
 ```
 
+## Use in GitHub Actions
+
+A workflow gets the project's secrets from Whisper instead of one repository secret per value: only the team passphrase is stored in GitHub. The action installs `whisper-secrets` (checksum verified), decrypts on the runner, masks every value in the logs, and hands each secret to the job's next steps as an environment variable. Its temporary `.whisperrc` is deleted before the step ends, and no `.env` is written.
+
+```yaml
+- uses: actions/checkout@v4
+- uses: quentinved/whisper@main   # or a release tag or commit SHA, for a deploy you want reproducible
+  with:
+    passphrase: ${{ secrets.WHISPER_PASSPHRASE }}
+    working-directory: deploy        # where the committed .env.whisper is; default: the repo root
+    names: DEPLOY_HOST DEPLOY_USER   # optional: every name in .env.whisper when left out
+- run: ssh "$DEPLOY_USER@$DEPLOY_HOST" uptime
+```
+
+Store the passphrase without it passing through your terminal, from the folder that holds `.whisperrc`:
+
+```bash
+jq -r .passphrase .whisperrc | gh secret set WHISPER_PASSPHRASE
+```
+
+A self-hosted server goes in `url:`. Linux (x64, arm64) and macOS (arm64) runners. Values are single-line, as in `.env`: store a key file base64-encoded and decode it in the job.
+
 ## How It Works
 
 1. `whisper-secrets init` generates a random passphrase and creates `.whisperrc`
