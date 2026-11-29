@@ -1,4 +1,8 @@
 # Changelog
+## 30/11/2026 - https://github.com/quentinved/whisper/pull/27
+- New GitHub Action: `uses: quentinved/whisper@…` with the team passphrase loads a project's secrets into a workflow job, so a repository stores one `WHISPER_PASSPHRASE` instead of one secret per value. It installs `whisper-secrets` for the runner (Linux x64 and arm64, macOS arm64) and checks the release's checksum, decrypts on the runner, masks every value in the logs and hands each one to the job's next steps as an environment variable. `names:` loads only some of them, `working-directory:` points at the folder of the committed `.env.whisper`, `url:` at a self-hosted server
+- The action writes a temporary `.whisperrc` and removes it whatever happens, writes no `.env`, refuses a name that isn't tracked in `.env.whisper`, and never overwrites a `.whisperrc` already in the folder
+- README: a "Use in GitHub Actions" section, with how to store the passphrase without it passing through the terminal (`jq -r .passphrase .whisperrc | gh secret set WHISPER_PASSPHRASE`)
 ## 23/11/2026 - https://github.com/quentinved/whisper/pull/25
 - iOS: a short tutorial on first launch explains the app to newcomers: what Whisper is, then Send, why only the link can open a secret, Sent and Open. Skip it any time, replay it from **Settings › About › Show the tutorial**; opening the app from a Whisper link skips it so you land on your secret
 - iOS: opening a link whose secret was already opened or has expired now shows a calm **Already gone** screen, instead of the paste form with the link still in it and a red error
