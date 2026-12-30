@@ -1,7 +1,7 @@
 {% extends "layout.html" %} {% block content %}
 <div class="legal-content">
   <h2 style="margin-top: 0">Privacy Policy</h2>
-  <p class="legal-date">Last updated: November 23, 2026</p>
+  <p class="legal-date">Last updated: December 24, 2026</p>
 
   <h2>What Whisper Does</h2>
   <p>
@@ -40,6 +40,19 @@
     <code>/get_secret?shared_secret_id=...</code>). Mixpanel and session
     recording are disabled on pages that accept or reveal secret content.
   </p>
+  <p>
+    <strong>Advertising in the iOS app</strong> &mdash; To keep Whisper free,
+    the iOS app shows small banner ads served by Google AdMob on the Send
+    screen and the "Your link is ready" screen. Google and its partners may use device information and your IP address, which
+    gives an approximate location, to show and measure ads and to prevent
+    fraud; people in the EEA, UK and Switzerland are asked for consent first
+    and can change their choice in the app under Settings &rsaquo; Ad privacy
+    choices. The app never asks to track you across other apps, so its ads
+    cannot use your device's advertising identifier. Ads are
+    <strong>never</strong> shown where a secret is opened, and are never given
+    a secret, its link, its ID or its key. Learn how Google uses this data at
+    <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">policies.google.com/technologies/partner-sites</a>.
+  </p>
 
   <p>We do <strong>not</strong> collect:</p>
   <ul>
@@ -50,7 +63,10 @@
       names you gave them, so you can see whether they were opened &mdash;
       never the secret or its link. Names never leave your device. You can
       remove any entry from the list at any time. The iOS app keeps the same
-      list on your device.
+      list on your device. If you turn on "Tell me when it's opened", the app
+      checks that list's statuses in the background and shows a notification
+      from your phone itself: there is no push service and we receive no
+      device token.
     </li>
     <li>IP addresses or access logs beyond standard server operation</li>
   </ul>
@@ -114,6 +130,11 @@
     <li>
       <strong>Mixpanel</strong> &mdash; product analytics and session recording
       on non-secret pages only
+    </li>
+    <li>
+      <strong>Google AdMob</strong> &mdash; banner ads in the iOS app, on
+      screens that never show a received secret, and the consent form for the
+      EEA, UK and Switzerland
     </li>
     <li>
       <strong>Slack API</strong> &mdash; to process /whisper slash commands

@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Two or three exclusive options in a glass capsule; the chosen one slides a
-/// brand-gradient pill under itself. The web's `.mode-switch`, with more glow.
+/// Two or three exclusive options in a glass bar; the chosen one slides a
+/// brand-gradient tab under itself. The web's `.mode-switch`, with more glow.
 struct ModeSwitch<Option: Hashable>: View {
     let options: [Option]
     @Binding var selection: Option
@@ -24,19 +24,19 @@ struct ModeSwitch<Option: Hashable>: View {
                         .frame(height: 34)
                         .background {
                             if isSelected {
-                                Capsule()
+                                RoundedRectangle(cornerRadius: Theme.Radius.medium - 4, style: .continuous)
                                     .fill(Theme.brandGradient)
                                     .shadow(color: Theme.violet.opacity(0.4), radius: 8)
                                     .matchedGeometryEffect(id: "pill", in: pill)
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
         .padding(4)
-        .glassPanel(cornerRadius: 21)
+        .glassPanel(cornerRadius: Theme.Radius.medium)
     }
 }

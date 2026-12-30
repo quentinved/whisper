@@ -49,6 +49,9 @@ public enum SharedSecretRepositoryError: LocalizedError, Equatable {
             return "That secret is too large. The limit is 64 KB."
         case .offline:
             return "Can't reach the server. Check your connection."
+        // The server's creation limit, worded like the website.
+        case .server(429):
+            return "You've created a lot of secrets in the last hour. Please wait a little and try again."
         case .server(let code):
             return "The server returned an error (\(code))."
         case .malformedResponse:

@@ -28,6 +28,7 @@ final class WhisperFlowTests: XCTestCase {
         app = XCUIApplication()
         app.launchEnvironment["WHISPER_SERVER"] = server
         app.launchEnvironment["WHISPER_DISABLE_BIOMETRIC_GATE"] = "1"
+        app.launchEnvironment["WHISPER_DISABLE_ADS"] = "1"
         // UserDefaults argument domain: overrides `OnboardingView.pendingKey`
         // for this run only, so the first-launch tour doesn't cover the tabs.
         app.launchArguments += ["-onboarding_pending", "NO"]
@@ -48,7 +49,7 @@ final class WhisperFlowTests: XCTestCase {
         editor.typeText(secret)
         capture("01-compose")
 
-        app.buttons["create-button"].tap()
+        tapCreate()
 
         let linkLabel = app.staticTexts["share-link"]
         XCTAssertTrue(linkLabel.waitForExistence(timeout: 20), "no link was produced")
@@ -96,7 +97,7 @@ final class WhisperFlowTests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10), "composer never appeared")
         editor.tap()
         editor.typeText("short-lived-\(Int.random(in: 1000...9999))")
-        app.buttons["create-button"].tap()
+        tapCreate()
 
         let linkLabel = app.staticTexts["share-link"]
         XCTAssertTrue(linkLabel.waitForExistence(timeout: 20), "no link was produced")
@@ -120,7 +121,7 @@ final class WhisperFlowTests: XCTestCase {
     func testMultipleValuesRoundTrip() throws {
         let password = "s3cr3t-\(Int.random(in: 1000...9999))"
 
-        app.buttons["Multiple Values"].tap()
+        app.buttons["List"].tap()
         let key = app.textFields["kv-0-key"]
         XCTAssertTrue(key.waitForExistence(timeout: 10), "the key/value builder never appeared")
         key.tap()
@@ -130,7 +131,7 @@ final class WhisperFlowTests: XCTestCase {
         value.typeText(password)
         capture("08-multiple-values")
 
-        app.buttons["create-button"].tap()
+        tapCreate()
         let linkLabel = app.staticTexts["share-link"]
         XCTAssertTrue(linkLabel.waitForExistence(timeout: 20), "no link was produced")
 
@@ -154,17 +155,12 @@ final class WhisperFlowTests: XCTestCase {
     /// delivery status (v1.5.0+).
     func testSentTabShowsWhenTheSecretWasOpened() throws {
         let secret = "delivered-\(Int.random(in: 1000...9999))"
-        let name = "Staging DB \(Int.random(in: 100...999))"
 
         let editor = app.textViews["secret-editor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap()
         editor.typeText(secret)
-        let nameField = app.textFields["name-field"]
-        XCTAssertTrue(nameField.waitForExistence(timeout: 10), "no name field in the composer")
-        nameField.tap()
-        nameField.typeText(name + "\n")
-        app.buttons["create-button"].tap()
+        tapCreate()
 
         let linkLabel = app.staticTexts["share-link"]
         XCTAssertTrue(linkLabel.waitForExistence(timeout: 20))
@@ -186,7 +182,6 @@ final class WhisperFlowTests: XCTestCase {
         let newest = app.descendants(matching: .any).matching(identifier: "sent-row").firstMatch
         // Burn after reading is on by default, so opening it destroyed it.
         waitForLabel(of: newest, toContain: "Opened & deleted")
-        XCTAssertTrue(newest.label.contains(name), "the Sent row lost its name: \(newest.label)")
         capture("11-sent-opened")
     }
 
@@ -199,7 +194,7 @@ final class WhisperFlowTests: XCTestCase {
         editor.typeText("typing…")
         XCTAssertTrue(app.keyboards.element.waitForExistence(timeout: 5), "no keyboard to dismiss")
 
-        app.staticTexts["Built to Disappear."].tap()
+        app.staticTexts["Whisper"].tap()
 
         let gone = NSPredicate(format: "exists == false")
         expectation(for: gone, evaluatedWith: app.keyboards.element)
@@ -215,7 +210,7 @@ final class WhisperFlowTests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap()
         editor.typeText(secret)
-        app.buttons["create-button"].tap()
+        tapCreate()
 
         let linkLabel = app.staticTexts["share-link"]
         XCTAssertTrue(linkLabel.waitForExistence(timeout: 20))
@@ -255,8 +250,7 @@ final class WhisperFlowTests: XCTestCase {
     }
 
     func testSettingsShowsTheConfiguredServer() throws {
-        app.buttons["Settings"].tap()
-        let field = app.textFields["server-field"]
+        let field = openServerSetting()
         XCTAssertTrue(field.waitForExistence(timeout: 10), "settings never appeared")
         XCTAssertEqual(field.value as? String, server, "the app is pointed at the wrong server")
         capture("07-settings")
@@ -271,7 +265,7 @@ final class WhisperFlowTests: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap()
         editor.typeText("named-later-\(Int.random(in: 1000...9999))")
-        app.buttons["create-button"].tap()
+        tapCreate()
 
         let addName = app.buttons["rename-button"]
         XCTAssertTrue(addName.waitForExistence(timeout: 20), "no way to name the secret after sharing")
@@ -284,7 +278,7 @@ final class WhisperFlowTests: XCTestCase {
         app.alerts.buttons["Save"].tap()
 
         XCTAssertTrue(
-            app.staticTexts["Delivery · \(name)"].waitForExistence(timeout: 5),
+            app.staticTexts[name].waitForExistence(timeout: 5),
             "the Link ready card didn't pick up the new name")
         capture("12-named-after-sharing")
 
@@ -323,11 +317,28 @@ final class WhisperFlowTests: XCTestCase {
     /// Confirms the app came up pointed where the test intends, before any
     /// secret is created.
     private func prepareApp() throws {
-        app.buttons["Settings"].tap()
-        let field = app.textFields["server-field"]
+        let field = openServerSetting()
         XCTAssertTrue(field.waitForExistence(timeout: 10), "settings never appeared")
         XCTAssertEqual(field.value as? String, server, "the app is pointed at the wrong server")
         app.buttons["Send"].tap()
+    }
+
+    /// The pinned Create button steps aside while the keyboard is up, so put
+    /// the keyboard away first, as a person would with Done.
+    private func tapCreate() {
+        if app.keyboards.element.exists { app.buttons["keyboard-done"].tap() }
+        let create = app.buttons["create-button"]
+        XCTAssertTrue(create.waitForExistence(timeout: 5), "Create button never came back")
+        create.tap()
+    }
+
+    /// The server field sits in Settings' last section, below the fold on
+    /// smaller iPhones, where the form hasn't built it yet.
+    private func openServerSetting() -> XCUIElement {
+        app.buttons["Settings"].tap()
+        let field = app.textFields["server-field"]
+        if !field.waitForExistence(timeout: 3) { app.swipeUp() }
+        return field
     }
 
     /// Statuses load asynchronously ("Checking" first), so poll the label.

@@ -8,12 +8,17 @@ final class SendViewModel {
         case composing
         case sealing
         case created(WhisperLink)
+
+        var isCreated: Bool {
+            if case .created = self { return true }
+            return false
+        }
     }
 
-    /// The web form's two modes.
+    /// The web form's two modes ("Free Form", "Multiple Values"), in plainer words.
     enum Mode: String, CaseIterable, Identifiable {
-        case freeForm = "Free Form"
-        case multipleValues = "Multiple Values"
+        case freeForm = "Text"
+        case multipleValues = "List"
         var id: Self { self }
     }
 
@@ -40,8 +45,6 @@ final class SendViewModel {
         didSet { if isCustomExpiration { expiration = .custom(customDate) } }
     }
     var selfDestruct = true
-    /// Optional name for the Sent list. Never part of the secret or the request.
-    var label = ""
     private(set) var phase: Phase = .composing
     var errorMessage: String?
     /// The Sent-list entry for the link on screen, when the server tracks
@@ -97,13 +100,12 @@ final class SendViewModel {
                 repository: dependencies.repository(settings.server),
                 now: now
             )
-            let name = SentSecret.cleanName(label)
             clearDrafts()
             lastSent = created.statusToken.map {
                 SentSecret(
                     token: $0, server: settings.server, createdAt: now,
                     expiresAt: expiration.date(from: now), selfDestruct: selfDestruct,
-                    name: name)
+                    name: nil)
             }
             if let lastSent { sent.add(lastSent) }
             phase = .created(created.link)
@@ -153,7 +155,6 @@ final class SendViewModel {
     /// Drafts hold secret values; nothing of them should outlive the link.
     private func clearDrafts() {
         secret = ""
-        label = ""
         rows = [DraftRow()]
         sections = []
     }

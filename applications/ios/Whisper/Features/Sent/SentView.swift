@@ -5,6 +5,7 @@ import SwiftUI
 struct SentView: View {
     @Environment(SentStore.self) private var sent
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isSelectedTab) private var isSelectedTab
     @State private var renaming: SentSecret?
 
     var body: some View {
@@ -20,9 +21,10 @@ struct SentView: View {
             .background(AuroraBackground())
             .navigationTitle("Sent")
         }
-        .task { await sent.refreshAll() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await sent.refreshAll() } }
+        // Only while someone can see it: a refresh behind another tab would mark
+        // a secret as seen opened, and its notification would never come.
+        .task(id: isSelectedTab && scenePhase == .active) {
+            if isSelectedTab, scenePhase == .active { await sent.refreshAll() }
         }
         .renameSentSecret($renaming)
     }
@@ -95,7 +97,7 @@ struct SentView: View {
 
     private var emptyState: some View {
         VStack(spacing: Theme.Spacing.snug) {
-            GlassBadge(size: 76, cornerRadius: 24) {
+            GlassBadge(size: 76) {
                 Image(systemName: "tray")
                     .font(.system(size: 28, weight: .medium))
                     .foregroundStyle(Theme.markGradient)

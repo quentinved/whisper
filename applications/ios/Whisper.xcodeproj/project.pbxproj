@@ -10,6 +10,7 @@
 		AA00000000000000000054 /* WhisperCore in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000051 /* WhisperCore */; };
 		AA00000000000000000055 /* WhisperCrypto in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000052 /* WhisperCrypto */; };
 		AA00000000000000000056 /* WhisperHTTP in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000053 /* WhisperHTTP */; };
+		AA00000000000000000059 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = AA00000000000000000058 /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -40,6 +41,7 @@
 				AA00000000000000000054 /* WhisperCore in Frameworks */,
 				AA00000000000000000055 /* WhisperCrypto in Frameworks */,
 				AA00000000000000000056 /* WhisperHTTP in Frameworks */,
+				AA00000000000000000059 /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -94,6 +96,7 @@
 				AA00000000000000000051 /* WhisperCore */,
 				AA00000000000000000052 /* WhisperCrypto */,
 				AA00000000000000000053 /* WhisperHTTP */,
+				AA00000000000000000058 /* GoogleMobileAds */,
 			);
 			productName = Whisper;
 			productReference = AA00000000000000000001 /* Whisper.app */;
@@ -150,6 +153,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				AA00000000000000000050 /* XCLocalSwiftPackageReference "WhisperKit" */,
+				AA00000000000000000057 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = AA00000000000000000005 /* Products */;
@@ -281,7 +285,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.quentinvedrenne.whisper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -311,7 +315,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.quentinvedrenne.whisper;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -327,7 +331,7 @@
 				DEVELOPMENT_TEAM = 7WBNUC3KR9;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.quentinvedrenne.whisper.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -344,7 +348,7 @@
 				DEVELOPMENT_TEAM = 7WBNUC3KR9;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1.0;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.quentinvedrenne.whisper.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -392,6 +396,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		AA00000000000000000057 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googleads/swift-package-manager-google-mobile-ads.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 13.9.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		AA00000000000000000051 /* WhisperCore */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -404,6 +419,11 @@
 		AA00000000000000000053 /* WhisperHTTP */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = WhisperHTTP;
+		};
+		AA00000000000000000058 /* GoogleMobileAds */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AA00000000000000000057 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
+			productName = GoogleMobileAds;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

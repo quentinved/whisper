@@ -7,6 +7,7 @@ final class OnboardingTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
+        app.launchEnvironment["WHISPER_DISABLE_ADS"] = "1"
         // Forces the tour on, as on a fresh install, without wiping the app.
         app.launchArguments += ["-onboarding_pending", "YES"]
         app.launch()

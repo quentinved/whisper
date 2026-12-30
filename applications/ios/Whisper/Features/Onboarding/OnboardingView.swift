@@ -135,12 +135,12 @@ struct OnboardingView: View {
 
     private var heroScene: some View {
         ZStack {
-            GlassBadge(size: 128, cornerRadius: 38) {
+            GlassBadge(size: 128) {
                 BrandMark(size: 68)
             }
             Chip(text: "Password", systemImage: "key.fill", tint: Theme.violet)
                 .offset(x: -86, y: -104)
-            Chip(text: "API key", systemImage: "curlybraces", tint: Theme.indigo)
+            Chip(text: "Wi-Fi code", systemImage: "wifi", tint: Theme.indigo)
                 .offset(x: 104, y: -30)
             Chip(text: "Private note", systemImage: "note.text", tint: Theme.mint)
                 .offset(x: -64, y: 104)
@@ -177,7 +177,7 @@ struct OnboardingView: View {
 
     private var privacyScene: some View {
         VStack(spacing: Theme.Spacing.loose) {
-            GlassBadge(size: 104, cornerRadius: 32) {
+            GlassBadge(size: 104) {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 42, weight: .medium))
                     .foregroundStyle(Theme.markGradient)

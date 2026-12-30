@@ -173,18 +173,18 @@
   }
 
   async function refresh() {
-    const entries = load();
-    if (entries.length === 0) {
-      section.hidden = true;
-      return;
-    }
-    const statuses = await Promise.all(entries.map((e) => fetchStatus(e.token)));
-    const gone = entries.filter((_, i) => statuses[i] === null).map((e) => e.token);
-    if (gone.length) save(load().filter((e) => !gone.includes(e.token)));
+    const statuses = new Map(
+      await Promise.all(load().map(async (e) => [e.token, await fetchStatus(e.token)]))
+    );
+    // Read again after the wait: a name may have been saved, or be half typed.
+    if (section.querySelector('.sent-name-input')) return;
+    const saved = load();
+    const entries = saved.filter((e) => statuses.get(e.token) !== null);
+    if (entries.length < saved.length) save(entries);
 
     const list = el('ul', 'sent-list');
-    entries.forEach((entry, i) => {
-      if (statuses[i] !== null) list.append(row(entry, statuses[i]));
+    entries.forEach((entry) => {
+      if (statuses.has(entry.token)) list.append(row(entry, statuses.get(entry.token)));
     });
     section.replaceChildren(
       el('h3', 'sent-title', 'Sent secrets'),
