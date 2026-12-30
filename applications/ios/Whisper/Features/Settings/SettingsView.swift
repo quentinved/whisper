@@ -2,12 +2,11 @@ import SwiftUI
 
 struct SettingsView: View {
     static let repository = URL(string: "https://github.com/quentinved/whisper")!
-    /// Ours whatever server is set: it covers the app and its ads.
+    /// Ours whatever server is set: it covers the app.
     private static let privacyPolicy = AppSettings.defaultServer.appendingPathComponent("privacy")
 
     @Environment(AppSettings.self) private var settings
     @AppStorage(OnboardingView.pendingKey) private var onboardingPending = true
-    @Environment(AdsConsent.self) private var ads
     @Environment(OpenedAlerts.self) private var alerts
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
@@ -62,20 +61,6 @@ struct SettingsView: View {
                     if scenePhase == .active { await alerts.refreshPermission() }
                 }
 
-                // Only where the law requires a way back to the consent choices.
-                if ads.offersPrivacyChoices {
-                    Section {
-                        Button {
-                            Task { await ads.presentPrivacyChoices() }
-                        } label: {
-                            Label("Ad privacy choices", systemImage: "slider.horizontal.3")
-                        }
-                        .tint(Theme.accent)
-                    } header: {
-                        Text("Ads")
-                    }
-                }
-
                 Section {
                     Link(destination: Self.repository) {
                         Label("View the code on GitHub", systemImage: "chevron.left.forwardslash.chevron.right")
@@ -109,7 +94,7 @@ struct SettingsView: View {
                 } header: {
                     Text("About")
                 } footer: {
-                    Text("Secrets are encrypted on this iPhone. The server only stores data it can't read. Links work across the app, the website, the CLI and Slack.\n\nA couple of small ads keep Whisper free. They never see your secrets, and there are never ads where a secret is opened.")
+                    Text("Secrets are encrypted on this iPhone. The server only stores data it can't read. Links work across the app, the website, the CLI and Slack.")
                 }
 
                 // Self-hosting is for the few, so it sits last instead of greeting everyone.

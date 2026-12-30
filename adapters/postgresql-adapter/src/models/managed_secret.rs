@@ -38,7 +38,7 @@ impl TryFrom<PostgreSQLManagedSecret> for ManagedSecret {
     type Error = ModelConversionError;
 
     fn try_from(pg: PostgreSQLManagedSecret) -> Result<Self, Self::Error> {
-        let id = SecretId::try_from(pg.id.as_str())?;
+        let id: SecretId = pg.id.parse()?;
         Ok(ManagedSecret::from_persisted(
             id,
             pg.payload,

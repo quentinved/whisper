@@ -49,7 +49,7 @@ struct RevealedSecretView: View {
                     withAnimation(.spring(response: 0.3)) { didCopy = true }
                 } label: {
                     Label(
-                        didCopy ? "Copied" : (structured == nil ? "Copy secret" : "Copy all as JSON"),
+                        didCopy ? "Copied" : (structured == nil ? "Copy secret" : "Copy all"),
                         systemImage: didCopy ? "checkmark" : "doc.on.doc"
                     )
                     .contentTransition(.symbolEffect(.replace))

@@ -85,8 +85,6 @@ struct LinkResultView: View {
             }
             .buttonStyle(SecondaryButtonStyle())
             .accessibilityIdentifier("new-secret")
-
-            AdBanner(unit: AdUnits.linkReady)
         }
         .sheet(isPresented: $showingQR) {
             QRCodeSheet(url: link.url)

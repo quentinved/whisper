@@ -41,7 +41,7 @@ impl TryFrom<PostgreSQLSharedSecret> for SharedSecret {
     type Error = ModelConversionError;
 
     fn try_from(pg: PostgreSQLSharedSecret) -> Result<Self, Self::Error> {
-        let id = SecretId::try_from(pg.id.as_str())?;
+        let id: SecretId = pg.id.parse()?;
         let encrypted_secret = SecretEncrypted::new(pg.nonce, pg.cypher);
         let expiration = SecretExpiration::from_datetime(pg.expiration);
         Ok(if pg.client_encrypted {

@@ -2,8 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- What Whisper's own code does. Google's ads SDK ships its own manifest, which Xcode merges.
-	     Keep in step with App Privacy in App Store Connect and the website's /privacy page. -->
+	<!-- Keep in step with App Privacy in App Store Connect and the website's /privacy page. -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>

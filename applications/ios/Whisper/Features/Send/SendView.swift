@@ -32,14 +32,11 @@ struct SendView: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: model.phase)
-        // "Your link is ready" has its own buttons and banner, so the bar steps aside there;
+        // "Your link is ready" has its own buttons, so the bar steps aside there;
         // while typing it hides too, so it never stacks on the keyboard's Done.
-        // Invisible rather than removed, or the ad would reload each time the keyboard closes.
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !model.phase.isCreated {
+            if !model.phase.isCreated, !keyboardUp {
                 bottomBar
-                    .opacity(keyboardUp ? 0 : 1)
-                    .allowsHitTesting(!keyboardUp)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
@@ -78,8 +75,7 @@ struct SendView: View {
         }
     }
 
-    /// The Create button, pinned above the tab bar so it never needs a scroll,
-    /// with the ad strip under it, a clear gap apart.
+    /// The Create button, pinned above the tab bar so it never needs a scroll.
     private var bottomBar: some View {
         VStack(spacing: Theme.Spacing.normal) {
             // Next to the button that failed: in the scroll view it could sit out of sight.
@@ -87,12 +83,8 @@ struct SendView: View {
                 Banner(kind: .error, message: message)
                     .padding(.horizontal, Theme.Spacing.normal)
             }
-            // Hidden one by one: hiding the bar as a whole merges it with the button.
             createButton
-                .accessibilityHidden(keyboardUp)
                 .padding(.horizontal, Theme.Spacing.normal)
-            AdBanner(unit: AdUnits.sendTab)
-                .accessibilityHidden(keyboardUp)
         }
         .padding(.top, Theme.Spacing.snug)
         // Flush against the tab bar, iOS stretches the button's VoiceOver area over the tabs.

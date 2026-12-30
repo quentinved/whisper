@@ -118,7 +118,6 @@ WhisperKit/                       Swift package (≙ the Rust workspace)
   Tests/                          Swift Testing suites per target
 Whisper/                          ≙ applications/axum/server — the app
   App/          WhisperApp, RootView, AppSettings, Dependencies (composition root)
-  Ads/          AdsConsent (Google consent, then the ads SDK), AdBanner, AdUnits
   Platform/     BiometricGate, Clipboard (UIKit / LocalAuthentication)
   Design/       Theme.swift, the iOS mirror of assets/css/modern.css
   Components/   Button styles, cards, banners
@@ -229,31 +228,11 @@ token goes in `SentStore.settled`, so nothing is announced twice. No push
 server, no device token: the app reads the same status endpoint as the Sent
 tab. Tapping the notification opens the Sent tab.
 
-## Ads
+## Privacy answers
 
-Two AdMob banners keep the app free: one under the buttons on "Your link is
-ready" (`AdUnits.linkReady`) and a slim strip above the tab bar on the Send
-tab's composer (`AdUnits.sendTab`). **There is never an ad on Open or on a
-revealed secret.** A banner takes no room until an ad arrives, is capped at 60
-points, and is torn down when its screen goes away.
-
-- `AdsConsent.gather()` runs once the first-launch tour is closed: Google's
-  consent form (the AdMob GDPR message, for the EEA, UK and Switzerland), then
-  `MobileAds.shared.start`, and only if `canRequestAds`. Nothing asks for an
-  ad before that. Where the law requires it, Settings shows **Ad privacy
-  choices** to reopen the form.
-- **No App Tracking Transparency prompt.** A privacy app asking to track people
-  across other apps would undo the trust it exists for, so ads are never
-  personalised by the advertising identifier.
-- Debug builds use Google's public test unit, so tapping an ad on your own
-  phone is never click fraud. Release builds use the real units (app `Whisper`
-  in AdMob; the app id is `GADApplicationIdentifier` in `Config/Info.plist`,
-  next to Google's `SKAdNetworkItems`).
-- UI tests launch with `WHISPER_DISABLE_ADS=1`, so a banner never moves what
-  they tap.
-- Ads are rated for general audiences (`maxAdContentRating = .general`).
-- `Whisper/PrivacyInfo.xcprivacy`, App Privacy in App Store Connect and the
-  website's `/privacy` page must say the same thing: change them together.
+`Whisper/PrivacyInfo.xcprivacy`, App Privacy in App Store Connect and the
+website's `/privacy` page must say the same thing: change them together. The app
+has no ads and no third-party SDK.
 
 ## Multiple Values and custom expiry
 

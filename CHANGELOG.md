@@ -1,13 +1,12 @@
 # Changelog
-## 24/12/2026 - https://github.com/quentinved/whisper/pull/26
+## 31/12/2026 - https://github.com/quentinved/whisper/pull/26
 - iOS: a friendlier, simpler look for people who don't work in tech. How long a secret lasts is a row of picture tiles (5 min, 1 hour, 1 day, 1 week, Custom); the wording is plainer ("Disappears after", "Opens only once", **Text / List** instead of "Free Form / Multiple Values", "Label / Value", no more "API key"); Send's header is the logo over "Whisper" and "Built to Disappear."; corners are a notch tighter
 - iOS: **Create secret link** is pinned above the tab bar, so it never needs a scroll. It steps aside while the keyboard is up. "Your link is ready" leads with Copy link, Share and QR code, keeps the status and name in one small card, and ends with a **New secret** button. Naming a secret moved there from the Send screen
 - iOS: a **Paste** button appears under the Send box and the Open tab's link field whenever the clipboard holds text. It is iOS's own `PasteButton`, so there is no "Allow Paste" prompt. It replaces "Paste from clipboard"
 - iOS: opening a secret shows a spinning ring ("Opening your secret…"), and the secret no longer comes up blurred after Face ID. It still frosts when the app leaves the front
 - iOS: **Tell me when it's opened**, on "Your link is ready" or in **Settings › Notifications**, posts a notification when a secret you sent is opened. It uses background app refresh to read the same status endpoint, so there is no push server or device token, and the alert can come a little late. While "Your link is ready" is on screen the status updates by itself
-- iOS: two small AdMob banners keep the app free, one on the Send tab and one on "Your link is ready". **Never on Open or on a revealed secret.** Google's consent form comes first where the law requires it, Settings then offers **Ad privacy choices**, and the app never asks to track you across other apps
 - iOS: Settings opens on Privacy, links to the privacy policy, and keeps the server address last under **Advanced · Server**. The app now ships a privacy manifest, and its version is 1.0
-- Privacy policy: covers the iOS app's ads and its "opened" notifications
+- Privacy policy: covers the iOS app's "opened" notifications
 ## 30/11/2026 - https://github.com/quentinved/whisper/pull/27
 - New GitHub Action: `uses: quentinved/whisper@…` with the team passphrase loads a project's secrets into a workflow job, so a repository stores one `WHISPER_PASSPHRASE` instead of one secret per value. It installs `whisper-secrets` for the runner (Linux x64 and arm64, macOS arm64) and checks the release's checksum, decrypts on the runner, masks every value in the logs and hands each one to the job's next steps as an environment variable. `names:` loads only some of them, `working-directory:` points at the folder of the committed `.env.whisper`, `url:` at a self-hosted server
 - The action writes a temporary `.whisperrc` and removes it whatever happens, writes no `.env`, refuses a name that isn't tracked in `.env.whisper`, and never overwrites a `.whisperrc` already in the folder

@@ -2,9 +2,7 @@ use chrono::{DateTime, Utc};
 use sqlx::prelude::FromRow;
 use whisper_core::{
     entities::delivery_receipt::DeliveryReceipt,
-    values_object::shared_secret::{
-        secret_expiration::SecretExpiration, secret_id::SecretId, status_token::StatusToken,
-    },
+    values_object::shared_secret::secret_expiration::SecretExpiration,
 };
 
 use super::ModelConversionError;
@@ -22,8 +20,8 @@ impl TryFrom<PostgreSQLDeliveryReceipt> for DeliveryReceipt {
 
     fn try_from(pg: PostgreSQLDeliveryReceipt) -> Result<Self, Self::Error> {
         Ok(DeliveryReceipt::new(
-            StatusToken::try_from(pg.status_token.as_str())?,
-            SecretId::try_from(pg.secret_id.as_str())?,
+            pg.status_token.parse()?,
+            pg.secret_id.parse()?,
             SecretExpiration::from_datetime(pg.expiration),
             pg.opened_at,
         ))
