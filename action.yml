@@ -1,0 +1,103 @@
+name: Whisper Secrets
+description: Load a project's Whisper secrets into a GitHub Actions job, decrypted on the runner and masked in the logs.
+author: Quentin Vedrenne
+branding:
+  icon: lock
+  color: gray-dark
+
+inputs:
+  passphrase:
+    description: >-
+      The project's team passphrase (the "passphrase" field of its .whisperrc). Store it as a repository secret and
+      pass it as `secrets.WHISPER_PASSPHRASE`.
+    required: true
+  url:
+    description: The Whisper server, as in the project's .whisperrc.
+    required: false
+    default: https://whisper.quentinvedrenne.com
+  working-directory:
+    description: The folder that holds the project's committed .env.whisper.
+    required: false
+    default: .
+  names:
+    description: >-
+      The secrets to load, separated by spaces, commas or new lines. Every name in .env.whisper when left empty.
+    required: false
+    default: ""
+  version:
+    description: The whisper-secrets release to install, such as 1.1.0, or latest.
+    required: false
+    default: latest
+
+runs:
+  using: composite
+  steps:
+    - name: Install whisper-secrets
+      shell: bash
+      env:
+        WHISPER_VERSION: ${{ inputs.version }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) target=x86_64-unknown-linux-gnu ;;
+          Linux-ARM64) target=aarch64-unknown-linux-gnu ;;
+          macOS-ARM64) target=aarch64-apple-darwin ;;
+          *) echo "::error::whisper-secrets has no release for $RUNNER_OS $RUNNER_ARCH"; exit 1 ;;
+        esac
+        version="${WHISPER_VERSION#v}"
+        if [ "$version" = latest ]; then
+          version=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/quentinved/whisper/releases/latest | jq -r .tag_name)
+          version="${version#v}"
+        fi
+        archive="whisper-secrets-$version-$target"
+        release="https://github.com/quentinved/whisper/releases/download/v$version"
+        dir="$RUNNER_TEMP/whisper-secrets"
+        mkdir -p "$dir" && cd "$dir" || exit 1
+        curl -fsSLO "$release/$archive.tar.gz"
+        curl -fsSLO "$release/$archive.tar.gz.sha256"
+        shasum -a 256 -c "$archive.tar.gz.sha256"
+        tar xzf "$archive.tar.gz"
+        mv "$archive/whisper-secrets" . && rm -rf "$archive" "$archive.tar.gz" "$archive.tar.gz.sha256"
+        echo "$dir" >> "$GITHUB_PATH"
+        "$dir/whisper-secrets" --version
+
+    - name: Load secrets
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        WHISPER_PASSPHRASE: ${{ inputs.passphrase }}
+        WHISPER_URL: ${{ inputs.url }}
+        WHISPER_NAMES: ${{ inputs.names }}
+      run: |
+        [ -n "$WHISPER_PASSPHRASE" ] || { echo "::error::the passphrase input is empty: is the repository secret set?"; exit 1; }
+        echo "::add-mask::$WHISPER_PASSPHRASE"
+        [ -f .env.whisper ] || { echo "::error::no .env.whisper in $PWD: set working-directory to the project's folder"; exit 1; }
+        # A .whisperrc already here belongs to someone (a self-hosted runner, a developer's checkout): never overwrite it.
+        [ ! -e .whisperrc ] || { echo "::error::$PWD already has a .whisperrc; this action writes its own"; exit 1; }
+        trap 'rm -f .whisperrc' EXIT
+        (umask 077 && jq -n --arg url "$WHISPER_URL" --arg passphrase "$WHISPER_PASSPHRASE" \
+          '{url: $url, passphrase: $passphrase}' > .whisperrc)
+        unset WHISPER_PASSPHRASE
+
+        # Runs inside `whisper-secrets run`, the only process that sees the decrypted values: it masks each one,
+        # then hands it to the job's next steps through $GITHUB_ENV.
+        cat > "$RUNNER_TEMP/whisper-export.sh" <<'SCRIPT'
+        set -euo pipefail
+        tracked=" $(sed -n 's/^[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env.whisper | tr '\n' ' ') "
+        wanted="${WHISPER_NAMES:-$tracked}"
+        count=0
+        for name in $(printf '%s' "$wanted" | tr ',\n' '  '); do
+          case "$tracked" in
+            *" $name "*) ;;
+            *) echo "::error::$name is not in .env.whisper"; exit 1 ;;
+          esac
+          value="${!name}"
+          [ -z "$value" ] || echo "::add-mask::$value"
+          delimiter="WHISPER_$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+          printf '%s<<%s\n%s\n%s\n' "$name" "$delimiter" "$value" "$delimiter" >> "$GITHUB_ENV"
+          count=$((count + 1))
+        done
+        echo "Loaded $count secret(s) from Whisper into this job's environment"
+        SCRIPT
+        whisper-secrets run -- bash "$RUNNER_TEMP/whisper-export.sh"
