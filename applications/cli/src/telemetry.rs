@@ -27,7 +27,7 @@ impl TelemetryId {
 
     pub fn load_or_create_at(path: &Path) -> Option<Self> {
         if let Ok(contents) = std::fs::read_to_string(path) {
-            if let Ok(id) = Self::try_from(contents.trim()) {
+            if let Ok(id) = contents.trim().parse() {
                 return Some(id);
             }
         }
@@ -42,10 +42,10 @@ impl TelemetryId {
     }
 }
 
-impl TryFrom<&str> for TelemetryId {
-    type Error = uuid::Error;
+impl std::str::FromStr for TelemetryId {
+    type Err = uuid::Error;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         Uuid::parse_str(value).map(Self)
     }
 }
@@ -147,13 +147,13 @@ mod tests {
 
     #[test]
     fn try_from_rejects_invalid_uuid() {
-        assert!(TelemetryId::try_from("not-a-uuid").is_err());
+        assert!("not-a-uuid".parse::<TelemetryId>().is_err());
     }
 
     #[test]
     fn try_from_roundtrips_valid_uuid() {
         let original = TelemetryId::generate();
-        let parsed = TelemetryId::try_from(original.as_str().as_str()).unwrap();
+        let parsed = original.as_str().parse::<TelemetryId>().unwrap();
         assert_eq!(original.as_str(), parsed.as_str());
     }
 

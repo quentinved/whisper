@@ -14,6 +14,10 @@ struct RevealedSecretView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var didCopy = false
     @State private var isHidden = true
+    /// Set only when the app *leaves* the front. Face ID makes the app inactive
+    /// just before this screen appears; frosting on that left it blurred for a
+    /// second or two after every reveal.
+    @State private var frosted = false
 
     /// Set when the secret is a JSON object, as the web's Multiple Values sends.
     private var structured: StructuredSecret? { StructuredSecret(parsing: secret) }
@@ -27,9 +31,7 @@ struct RevealedSecretView: View {
                     .foregroundStyle(Theme.textPrimary)
 
                 if burned {
-                    Chip(
-                        text: "Deleted from the server — this is the only copy",
-                        systemImage: "flame.fill", tint: Theme.warning)
+                    Chip(text: "Only copy left", systemImage: "flame.fill", tint: Theme.warning)
                 }
             }
             .padding(.top, Theme.Spacing.loose)
@@ -47,7 +49,7 @@ struct RevealedSecretView: View {
                     withAnimation(.spring(response: 0.3)) { didCopy = true }
                 } label: {
                     Label(
-                        didCopy ? "Copied" : (structured == nil ? "Copy secret" : "Copy all as JSON"),
+                        didCopy ? "Copied" : (structured == nil ? "Copy secret" : "Copy all"),
                         systemImage: didCopy ? "checkmark" : "doc.on.doc"
                     )
                     .contentTransition(.symbolEffect(.replace))
@@ -58,18 +60,21 @@ struct RevealedSecretView: View {
                     .buttonStyle(SecondaryButtonStyle())
             }
 
-            Text(
-                "Clears from this screen in \(Text(until, style: .timer)), from the clipboard after \(Int(Clipboard.lifetime)) seconds."
-            )
+            Label {
+                Text("Disappears in \(Text(until, style: .timer))")
+            } icon: {
+                Image(systemName: "timer")
+            }
             .font(.system(size: 13))
             .monospacedDigit()
             .foregroundStyle(Theme.textMuted)
-            .multilineTextAlignment(.center)
             .accessibilityIdentifier("reveal-countdown")
         }
-        // Frosted whenever the app isn't in front, so the app-switcher snapshot
+        // Frosted whenever the app leaves the front, so the app-switcher snapshot
         // iOS keeps never holds the plaintext.
-        .blur(radius: scenePhase == .active ? 0 : 20)
+        .blur(radius: frosted ? 20 : 0)
+        .onAppear { frosted = scenePhase == .background }
+        .onChange(of: scenePhase) { _, phase in frosted = phase != .active }
     }
 
     private var secretCard: some View {

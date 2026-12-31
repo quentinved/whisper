@@ -6,6 +6,7 @@ struct SendView: View {
     @Environment(SentStore.self) private var sent
     @State private var model = SendViewModel()
     @FocusState private var editorFocused: Bool
+    @State private var keyboardUp = false
 
     var body: some View {
         Screen {
@@ -31,6 +32,19 @@ struct SendView: View {
             }
         }
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: model.phase)
+        // "Your link is ready" has its own buttons, so the bar steps aside there;
+        // while typing it hides too, so it never stacks on the keyboard's Done.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !model.phase.isCreated, !keyboardUp {
+                bottomBar
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardUp = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardUp = false
+        }
     }
 
     // MARK: - Composer
@@ -43,7 +57,11 @@ struct SendView: View {
                 ModeSwitch(
                     options: SendViewModel.Mode.allCases, selection: $model.mode, title: \.rawValue)
                 switch model.mode {
-                case .freeForm: secretEditor
+                case .freeForm:
+                    secretEditor
+                    if model.secret.isEmpty {
+                        PasteSuggestion { model.secret = $0 }
+                    }
                 case .multipleValues: MultipleValuesEditor(model: model)
                 }
                 if model.isOverLimit {
@@ -54,58 +72,66 @@ struct SendView: View {
             }
 
             optionsCard
+        }
+    }
 
+    /// The Create button, pinned above the tab bar so it never needs a scroll.
+    private var bottomBar: some View {
+        VStack(spacing: Theme.Spacing.normal) {
+            // Next to the button that failed: in the scroll view it could sit out of sight.
             if let message = model.errorMessage {
                 Banner(kind: .error, message: message)
+                    .padding(.horizontal, Theme.Spacing.normal)
             }
-
             createButton
-
-            Label("End-to-end encrypted on your iPhone", systemImage: "lock.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.textMuted)
-                .frame(maxWidth: .infinity)
+                .padding(.horizontal, Theme.Spacing.normal)
         }
+        .padding(.top, Theme.Spacing.snug)
+        // Flush against the tab bar, iOS stretches the button's VoiceOver area over the tabs.
+        .padding(.bottom, Theme.Spacing.tight)
+        .background(.ultraThinMaterial)
     }
 
     private var header: some View {
         VStack(spacing: Theme.Spacing.tight) {
-            GlassBadge(size: 76, cornerRadius: 24) {
-                BrandMark(size: 40)
+            GlassBadge(size: 60) {
+                BrandMark(size: 34)
             }
-            .accessibilityLabel("Whisper")
-
+            .accessibilityHidden(true)
             Text("Whisper")
-                .font(.system(size: 32, weight: .bold))
-                .tracking(-0.6)
+                .font(.system(size: 28, weight: .bold))
+                .tracking(-0.5)
                 .foregroundStyle(Theme.textPrimary)
-
             Text("Built to Disappear.")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.textMuted)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, Theme.Spacing.tight)
     }
 
     private var secretEditor: some View {
         ZStack(alignment: .topLeading) {
             if model.secret.isEmpty {
-                Text("Password, API key, private note…")
-                    .font(.system(size: 16))
-                    .foregroundStyle(Theme.textMuted)
-                    .padding(.horizontal, Theme.Spacing.normal)
-                    .padding(.vertical, Theme.Spacing.normal + 2)
-                    .allowsHitTesting(false)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("What do you want to share?")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Theme.textSecondary)
+                    Text("A password, a Wi-Fi code, a private note…")
+                        .font(.system(size: 15))
+                        .foregroundStyle(Theme.textMuted)
+                }
+                .padding(.horizontal, Theme.Spacing.normal)
+                .padding(.vertical, Theme.Spacing.normal + 2)
+                .allowsHitTesting(false)
             }
 
             TextEditor(text: $model.secret)
-                .font(.system(size: 16, design: .monospaced))
+                .font(.system(size: 17))
                 .foregroundStyle(Theme.textPrimary)
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, Theme.Spacing.snug)
                 .padding(.vertical, Theme.Spacing.snug)
-                .frame(minHeight: 148)
+                .frame(minHeight: 128)
                 .focused($editorFocused)
                 .accessibilityIdentifier("secret-editor")
         }
@@ -126,58 +152,29 @@ struct SendView: View {
 
     private var optionsCard: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                optionLabel("Name", detail: "Optional · only you see it, in your Sent list")
-                TextField("e.g. Staging database", text: $model.label)
+            VStack(alignment: .leading, spacing: Theme.Spacing.snug) {
+                optionLabel("Disappears after", symbol: "hourglass")
+                ExpirationPicker(selection: $model.expiration, customDate: model.customDate)
+
+                if model.isCustomExpiration {
+                    DatePicker(
+                        "Delete on",
+                        selection: $model.customDate,
+                        in: Date().addingTimeInterval(60)...Date().addingTimeInterval(SecretExpiration.maximum),
+                        displayedComponents: [.date, .hourAndMinute]
+                    )
                     .font(.system(size: 16))
                     .foregroundStyle(Theme.textPrimary)
-                    .textInputAutocapitalization(.sentences)
-                    .submitLabel(.done)
-                    .onChange(of: model.label) { _, new in
-                        if new.count > SentSecret.maxNameLength {
-                            model.label = String(new.prefix(SentSecret.maxNameLength))
-                        }
-                    }
-                    .accessibilityIdentifier("name-field")
-            }
-            .padding(Theme.Spacing.normal)
-
-            Divider().overlay(Theme.border)
-
-            HStack {
-                optionLabel("Expires after", detail: "Deleted automatically, opened or not")
-                Spacer()
-                Picker("Expires after", selection: $model.expiration) {
-                    ForEach(SecretExpiration.presets, id: \.self) { option in
-                        Text(option.label).tag(option)
-                    }
-                    Text("Custom…").tag(SecretExpiration.custom(model.customDate))
+                    .tint(Theme.accent)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                .pickerStyle(.menu)
-                .tint(Theme.accent)
-                .accessibilityIdentifier("expiration-picker")
             }
             .padding(Theme.Spacing.normal)
-
-            if model.isCustomExpiration {
-                DatePicker(
-                    "Delete on",
-                    selection: $model.customDate,
-                    in: Date().addingTimeInterval(60)...Date().addingTimeInterval(SecretExpiration.maximum),
-                    displayedComponents: [.date, .hourAndMinute]
-                )
-                .font(.system(size: 16))
-                .foregroundStyle(Theme.textPrimary)
-                .tint(Theme.accent)
-                .padding(.horizontal, Theme.Spacing.normal)
-                .padding(.bottom, Theme.Spacing.normal)
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
 
             Divider().overlay(Theme.border)
 
             Toggle(isOn: $model.selfDestruct) {
-                optionLabel("Burn after reading", detail: "Destroyed the moment it's opened")
+                optionLabel("Opens only once", symbol: "flame.fill", tint: Theme.warning)
             }
             .tint(Theme.accent)
             .padding(Theme.Spacing.normal)
@@ -186,14 +183,22 @@ struct SendView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: model.isCustomExpiration)
     }
 
-    private func optionLabel(_ title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    /// An option's title, led by a small tinted icon so each row says what it
+    /// does at a glance.
+    private func optionLabel(_ title: String, symbol: String, tint: Color = Theme.accent) -> some View {
+        HStack(spacing: Theme.Spacing.snug) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 32, height: 32)
+                .background(
+                    tint.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: Theme.Radius.small, style: .continuous)
+                )
+                .accessibilityHidden(true)
             Text(title)
-                .font(.system(size: 16))
+                .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(Theme.textPrimary)
-            Text(detail)
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.textMuted)
         }
     }
 

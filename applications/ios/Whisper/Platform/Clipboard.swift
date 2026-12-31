@@ -19,12 +19,4 @@ enum Clipboard {
     static func copy(_ text: String) {
         UIPasteboard.general.string = text
     }
-
-    /// The pasteboard's contents, if they look like they could be a share link.
-    /// Read without `UIPasteboard.general.string` where possible so iOS doesn't
-    /// show the "pasted from" banner until the user actually asks to paste.
-    static var probableLink: String? {
-        guard UIPasteboard.general.hasStrings else { return nil }
-        return UIPasteboard.general.string
-    }
 }

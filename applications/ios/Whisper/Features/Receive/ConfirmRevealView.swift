@@ -7,7 +7,6 @@ import WhisperCore
 /// share-sheet handoff can all open a URL that the user only meant to look at.
 /// Nothing here touches the consuming endpoint until the button is pressed.
 struct ConfirmRevealView: View {
-    let link: WhisperLink?
     let metadata: SecretMetadata?
     let isWorking: Bool
     let onReveal: () -> Void
@@ -18,83 +17,97 @@ struct ConfirmRevealView: View {
     private var burnsOnRead: Bool? { metadata?.selfDestruct }
 
     var body: some View {
+        if isWorking {
+            OpeningSpinner()
+        } else {
+            confirm
+        }
+    }
+
+    private var confirm: some View {
         VStack(spacing: Theme.Spacing.loose) {
             envelope
 
             VStack(spacing: Theme.Spacing.snug) {
-                Text(isWorking ? "Unsealing…" : "You've got a secret")
+                Text("You've got a secret")
                     .font(.system(size: 28, weight: .bold))
                     .tracking(-0.5)
                     .foregroundStyle(Theme.textPrimary)
 
-                if let link {
-                    Text("via \(link.server.host ?? link.server.absoluteString)")
-                        .font(.system(size: 15))
-                        .foregroundStyle(Theme.textMuted)
+                // Only the one-time case needs saying; a reusable secret has nothing to warn about.
+                if burnsOnRead != false {
+                    Chip(
+                        text: burnsOnRead == true ? "Deleted once you open it" : "May be deleted once opened",
+                        systemImage: "flame.fill", tint: Theme.warning)
                 }
-
-                if !isWorking {
-                    HStack(spacing: Theme.Spacing.tight) {
-                        switch burnsOnRead {
-                        case true:
-                            Chip(text: "Opens once", systemImage: "flame.fill", tint: Theme.warning)
-                        case false:
-                            Chip(text: "Reusable", systemImage: "arrow.triangle.2.circlepath")
-                        case nil:
-                            Chip(text: "May open once", systemImage: "flame", tint: Theme.warning)
-                        }
-                        Chip(text: "Encrypted", systemImage: "lock.fill")
-                    }
-                }
-            }
-
-            if !isWorking, burnsOnRead != false {
-                Text(
-                    burnsOnRead == true
-                        ? "It's deleted the moment you open it."
-                        : "It may be deleted once you open it."
-                )
-                .font(.system(size: 14))
-                .foregroundStyle(Theme.textSecondary)
             }
 
             VStack(spacing: Theme.Spacing.snug) {
                 Button(action: onReveal) {
-                    if isWorking {
-                        HStack(spacing: Theme.Spacing.tight) {
-                            ProgressView().tint(Theme.onBrand)
-                            Text("Decrypting…")
-                        }
-                    } else {
-                        Label(
-                            "Open secret",
-                            systemImage: BiometricGate.isAvailable ? "faceid" : "lock.open.fill"
-                        )
-                    }
+                    Label(
+                        "Open secret",
+                        systemImage: BiometricGate.isAvailable ? "faceid" : "lock.open.fill"
+                    )
                 }
                 .buttonStyle(PrimaryButtonStyle())
-                .disabled(isWorking)
                 .accessibilityIdentifier("reveal-button")
 
-                if !isWorking {
-                    Button("Not now", action: onCancel)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(Theme.textMuted)
-                        .padding(.top, Theme.Spacing.tight)
-                }
+                Button("Not now", action: onCancel)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Theme.textMuted)
+                    .padding(.top, Theme.Spacing.tight)
             }
         }
     }
 
     private var envelope: some View {
-        GlassBadge(size: 96, cornerRadius: 30) {
-            Image(systemName: isWorking ? "envelope.open.fill" : "envelope.fill")
+        GlassBadge(size: 96) {
+            Image(systemName: "envelope.fill")
                 .font(.system(size: 38, weight: .medium))
                 .foregroundStyle(Theme.markGradient)
                 .shadow(color: Theme.violet.opacity(0.35), radius: 8)
-                .symbolEffect(.pulse, isActive: isWorking)
-                .contentTransition(.symbolEffect(.replace))
         }
         .padding(.top, Theme.Spacing.loose)
+    }
+}
+
+/// Shown while the secret comes back from the server and is decrypted: a
+/// brand-coloured ring circling the opening envelope.
+private struct OpeningSpinner: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: Theme.Spacing.loose) {
+            ZStack {
+                TimelineView(.animation(paused: reduceMotion)) { context in
+                    let turn = context.date.timeIntervalSinceReferenceDate
+                        .truncatingRemainder(dividingBy: 1) * 360
+                    Circle()
+                        .trim(from: 0, to: 0.72)
+                        .stroke(
+                            AngularGradient(
+                                colors: [Theme.violet.opacity(0), Theme.violet, Theme.indigo, Theme.mint],
+                                center: .center, startAngle: .degrees(0), endAngle: .degrees(260)),
+                            style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                        .rotationEffect(.degrees(turn))
+                }
+                .frame(width: 124, height: 124)
+
+                GlassBadge(size: 96) {
+                    Image(systemName: "envelope.open.fill")
+                        .font(.system(size: 38, weight: .medium))
+                        .foregroundStyle(Theme.markGradient)
+                        .shadow(color: Theme.violet.opacity(0.35), radius: 8)
+                }
+            }
+            .padding(.top, Theme.Spacing.loose)
+
+            Text("Opening your secret…")
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("opening-spinner")
     }
 }

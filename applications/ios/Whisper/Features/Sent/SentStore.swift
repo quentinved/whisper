@@ -13,7 +13,7 @@ struct SentSecret: Codable, Identifiable, Equatable, Sendable {
     let selfDestruct: Bool
     /// What the sender called it. Kept on this device only, never sent to the
     /// server. Optional, so entries saved before names existed still decode.
-    let name: String?
+    var name: String?
 
     var id: StatusToken { token }
 
@@ -39,8 +39,13 @@ final class SentStore {
 
     static let maxEntries = 20
     private static let key = "sent_secrets"
+    private static let settledKey = "sent_settled"
 
     private(set) var entries: [SentSecret]
+    /// Secrets whose outcome this device has already seen (opened or expired).
+    /// The background check skips them, so no secret is announced twice and
+    /// nothing is announced that the sender already watched happen.
+    private(set) var settled: Set<StatusToken>
     private(set) var statuses: [StatusToken: RowStatus] = [:]
     private let defaults: UserDefaults
     private let dependencies: Dependencies
@@ -48,20 +53,47 @@ final class SentStore {
     init(defaults: UserDefaults = .standard, dependencies: Dependencies = .live) {
         self.defaults = defaults
         self.dependencies = dependencies
-        entries =
-            defaults.data(forKey: Self.key)
+        entries = Self.savedEntries(in: defaults)
+        settled = Self.savedSettled(in: defaults)
+    }
+
+    private static func savedEntries(in defaults: UserDefaults) -> [SentSecret] {
+        defaults.data(forKey: key)
             .flatMap { try? JSONDecoder().decode([SentSecret].self, from: $0) } ?? []
     }
 
+    private static func savedSettled(in defaults: UserDefaults) -> Set<StatusToken> {
+        Set(
+            defaults.data(forKey: settledKey)
+                .flatMap { try? JSONDecoder().decode([StatusToken].self, from: $0) } ?? [])
+    }
+
+    /// Still out there: not opened yet as far as this device knows, and not expired.
+    func awaitingOutcome(now: Date = Date()) -> [SentSecret] {
+        entries.filter { !settled.contains($0.token) && $0.expiresAt > now }
+    }
+
     func add(_ entry: SentSecret) {
-        entries = Array(([entry] + entries).prefix(Self.maxEntries))
-        save()
+        update { $0 = Array(([entry] + $0).prefix(Self.maxEntries)) }
     }
 
     func remove(token: StatusToken) {
-        entries.removeAll { $0.token == token }
         statuses[token] = nil
-        save()
+        settled.remove(token)
+        update { $0.removeAll { $0.token == token } }
+    }
+
+    /// Naming after the fact. Stays on this device like the rest of the entry.
+    func rename(token: StatusToken, to raw: String) {
+        update { entries in
+            guard let index = entries.firstIndex(where: { $0.token == token }) else { return }
+            entries[index].name = SentSecret.cleanName(raw)
+        }
+    }
+
+    /// The live entry, so screens holding an older copy show the latest name.
+    func entry(for token: StatusToken) -> SentSecret? {
+        entries.first { $0.token == token }
     }
 
     func refreshAll() async {
@@ -83,12 +115,31 @@ final class SentStore {
                 return
             }
             statuses[entry.token] = .known(status)
+            if status.state != .waiting, settled.insert(entry.token).inserted {
+                update { _ in }
+            }
         } catch {
+            // Cancelled because the screen went away, which says nothing about the server.
+            guard !Task.isCancelled else { return }
             statuses[entry.token] = .unavailable
         }
     }
 
-    private func save() {
+    /// Always starts from what's saved, never from this copy: the background
+    /// check holds a store of its own, and either one writing back a stale list
+    /// would drop secrets, names or deletions the other just saved.
+    private func update(_ change: (inout [SentSecret]) -> Void) {
+        var latest = Self.savedEntries(in: defaults)
+        change(&latest)
+        entries = latest
         defaults.set(try? JSONEncoder().encode(entries), forKey: Self.key)
+        // Merged with what's saved: a background check may have settled some
+        // while this copy sat suspended in memory, and dropping those would
+        // announce them again. Only tokens still in the list are kept, since
+        // older ones are never asked about again.
+        settled.formUnion(Self.savedSettled(in: defaults))
+        let kept = entries.map(\.token).filter(settled.contains)
+        settled = Set(kept)
+        defaults.set(try? JSONEncoder().encode(kept), forKey: Self.settledKey)
     }
 }

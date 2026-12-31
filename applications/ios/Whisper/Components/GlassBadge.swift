@@ -9,7 +9,8 @@ import SwiftUI
 /// specular edge to imitate, and faking one looks worse than not having it.
 struct GlassBadge<Content: View>: View {
     var size: CGFloat = 64
-    var cornerRadius: CGFloat = 20
+    /// The corner ratio of an iOS app icon, so every badge reads as the same shape.
+    private var cornerRadius: CGFloat { size * 0.2237 }
     @ViewBuilder var content: Content
 
     var body: some View {

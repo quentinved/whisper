@@ -210,16 +210,42 @@ returns to the foreground. Against an older server there is no token, so
 nothing is tracked and the Sent tab stays empty. A token the server no longer
 knows (purged 7 days after expiry) drops out of the list.
 
+While "Your link is ready" is on screen, its Delivery card asks every 10
+seconds (for up to 15 minutes, only while the app is in front). When the
+secret gets opened the phone buzzes, the card lights up in mint and VoiceOver
+says so.
+
+**Tell me when it's opened** (on that card, or in Settings › Notifications)
+asks for notification permission and turns on a background check:
+`OpenedAlerts` schedules a `BGAppRefreshTask`
+(`com.quentinvedrenne.whisper.delivery-check`, in Info.plist with the `fetch`
+background mode) whenever the app goes to the background and some secret is
+still waiting. iOS decides when it runs, so an alert can come a while after the
+open. Each pass asks about the secrets whose outcome the device hasn't seen yet
+(`SentStore.awaitingOutcome()`) and posts one local notification per opened
+secret. Once the app has seen an outcome, on screen or in the background, the
+token goes in `SentStore.settled`, so nothing is announced twice. No push
+server, no device token: the app reads the same status endpoint as the Sent
+tab. Tapping the notification opens the Sent tab.
+
+## Privacy answers
+
+`Whisper/PrivacyInfo.xcprivacy`, App Privacy in App Store Connect and the
+website's `/privacy` page must say the same thing: change them together. The app
+has no ads and no third-party SDK.
+
 ## Multiple Values and custom expiry
 
-Like the web form, the composer has **Free Form** and **Multiple Values**:
-key/value rows plus named sections, sent as a compact JSON object
+Like the web form's **Free Form** and **Multiple Values**, the composer has
+**Text** and **List** (plainer names for people who don't write code): label/value
+rows plus named sections, sent as a compact JSON object
 (`StructuredSecret` in WhisperCore, with the web's validation messages). On the
 way back, any secret whose trimmed text is a non-empty JSON object — from the
-web, this app, or written by hand — is shown as fields, each masked until its
-eye is tapped and copyable alone, with a Raw JSON view; key order is kept as
-sent. Expiry offers the presets or **Custom…**, any date up to the server's
-7-day ceiling, re-checked at send time.
+web, this app, or written by hand — is shown as a list, each value masked until
+its eye is tapped and copyable alone, with a plain-text view of the JSON; key
+order is kept as sent. Expiry is a row of picture tiles (`ExpirationPicker`:
+5 min, 1 hour, 1 day, 1 week) or **Custom**, any date up to the server's 7-day
+ceiling, re-checked at send time.
 
 ## Brand
 

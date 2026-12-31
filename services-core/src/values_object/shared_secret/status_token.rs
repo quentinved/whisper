@@ -23,10 +23,10 @@ impl StatusToken {
     }
 }
 
-impl TryFrom<&str> for StatusToken {
-    type Error = uuid::Error;
+impl std::str::FromStr for StatusToken {
+    type Err = uuid::Error;
 
-    fn try_from(s: &str) -> Result<Self, Self::Error> {
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         Ok(Self {
             value: Uuid::parse_str(s)?,
         })

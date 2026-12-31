@@ -48,7 +48,7 @@ struct MultipleValuesEditor: View {
             HStack {
                 Image(systemName: "folder.fill")
                     .foregroundStyle(Theme.markGradient)
-                TextField("Section name, e.g. database", text: section.name)
+                TextField("Section name, e.g. Bank", text: section.name)
                     .font(.system(size: 15, weight: .semibold))
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -87,7 +87,7 @@ struct MultipleValuesEditor: View {
     }
 }
 
-/// One `KEY  value` line of the builder.
+/// One `Label  Value` line of the builder, e.g. "Username  sam@mail.com".
 private struct KeyValueRow: View {
     @Binding var row: SendViewModel.DraftRow
     let canRemove: Bool
@@ -96,8 +96,8 @@ private struct KeyValueRow: View {
 
     var body: some View {
         HStack(spacing: Theme.Spacing.tight) {
-            TextField("KEY", text: $row.key)
-                .font(.system(size: 14, weight: .semibold, design: .monospaced))
+            TextField("Label", text: $row.key)
+                .font(.system(size: 15, weight: .semibold))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .frame(maxWidth: 120)
@@ -105,8 +105,8 @@ private struct KeyValueRow: View {
 
             Divider().frame(height: 22).overlay(Theme.border)
 
-            TextField("value", text: $row.value)
-                .font(.system(size: 14, design: .monospaced))
+            TextField("Value", text: $row.value)
+                .font(.system(size: 15))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .accessibilityIdentifier("\(identifier)-value")

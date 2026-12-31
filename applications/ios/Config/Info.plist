@@ -17,6 +17,15 @@
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Whisper asks for Face ID before it shows a secret, so a glance at your screen is not enough to read it.</string>
+	<!-- Background check of sent secrets, to say when one was opened. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>com.quentinvedrenne.whisper.delivery-check</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSAppTransportSecurity</key>

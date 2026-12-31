@@ -6,8 +6,8 @@ import WhisperCore
 /// its own. Or the raw JSON, like the web reveal page's toggle.
 struct StructuredSecretCard: View {
     enum Display: String, CaseIterable {
-        case fields = "Fields"
-        case raw = "Raw JSON"
+        case fields = "List"
+        case raw = "Text"
     }
 
     let secret: StructuredSecret

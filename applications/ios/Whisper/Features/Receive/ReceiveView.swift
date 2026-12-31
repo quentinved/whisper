@@ -11,9 +11,8 @@ struct ReceiveView: View {
                 switch model.phase {
                 case .idle, .inspecting:
                     inputSection
-                case .confirming(let link, let metadata):
+                case .confirming(_, let metadata):
                     ConfirmRevealView(
-                        link: link,
                         metadata: metadata,
                         isWorking: false,
                         onReveal: { Task { await model.reveal(using: settings) } },
@@ -21,7 +20,6 @@ struct ReceiveView: View {
                     )
                 case .revealing:
                     ConfirmRevealView(
-                        link: nil,
                         metadata: nil,
                         isWorking: true,
                         onReveal: {},
@@ -49,7 +47,7 @@ struct ReceiveView: View {
 
     private var goneSection: some View {
         VStack(spacing: Theme.Spacing.loose) {
-            GlassBadge(size: 96, cornerRadius: 30) {
+            GlassBadge(size: 96) {
                 Image(systemName: "wind")
                     .font(.system(size: 38, weight: .medium))
                     .foregroundStyle(Theme.markGradient)
@@ -78,7 +76,7 @@ struct ReceiveView: View {
     private var inputSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.loose) {
             VStack(spacing: Theme.Spacing.tight) {
-                GlassBadge(size: 76, cornerRadius: 24) {
+                GlassBadge(size: 76) {
                     Image(systemName: "envelope.open.fill")
                         .font(.system(size: 28, weight: .medium))
                         .foregroundStyle(Theme.markGradient)
@@ -99,7 +97,7 @@ struct ReceiveView: View {
 
             VStack(alignment: .leading, spacing: Theme.Spacing.tight) {
                 TextField("Paste the link here", text: $model.pasted, axis: .vertical)
-                    .font(.system(size: 14, design: .monospaced))
+                    .font(.system(size: 16))
                     .foregroundStyle(Theme.textPrimary)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -121,42 +119,33 @@ struct ReceiveView: View {
                     .shadow(color: Theme.violet.opacity(fieldFocused ? 0.25 : 0), radius: 12)
                     .animation(.easeOut(duration: 0.15), value: fieldFocused)
                     .accessibilityIdentifier("link-field")
-            }
 
-            VStack(spacing: Theme.Spacing.snug) {
-                Button {
-                    dismissKeyboard()
-                    Task { await model.inspect(model.pasted, using: settings) }
-                } label: {
-                    if model.phase == .inspecting {
-                        HStack(spacing: Theme.Spacing.tight) {
-                            ProgressView().tint(Theme.onBrand)
-                            Text("Checking…")
-                        }
-                    } else {
-                        Text("Continue")
+                if model.pasted.isEmpty {
+                    // Pasting is only a look: inspect never burns a one-time secret.
+                    PasteSuggestion { text in
+                        model.pasted = text
+                        dismissKeyboard()
+                        Task { await model.inspect(text, using: settings) }
                     }
                 }
-                .buttonStyle(PrimaryButtonStyle())
-                .disabled(model.pasted.isEmpty || model.phase == .inspecting)
-                .accessibilityIdentifier("continue-button")
-
-                Button {
-                    guard let text = Clipboard.probableLink else { return }
-                    model.pasted = text
-                    dismissKeyboard()
-                    Task { await model.inspect(text, using: settings) }
-                } label: {
-                    Label("Paste from clipboard", systemImage: "doc.on.clipboard")
-                }
-                .buttonStyle(SecondaryButtonStyle())
             }
 
-            Label("Decrypted on your iPhone", systemImage: "lock.fill")
-                .font(.system(size: 13))
-                .foregroundStyle(Theme.textMuted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            Button {
+                dismissKeyboard()
+                Task { await model.inspect(model.pasted, using: settings) }
+            } label: {
+                if model.phase == .inspecting {
+                    HStack(spacing: Theme.Spacing.tight) {
+                        ProgressView().tint(Theme.onBrand)
+                        Text("Checking…")
+                    }
+                } else {
+                    Text("Continue")
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(model.pasted.isEmpty || model.phase == .inspecting)
+            .accessibilityIdentifier("continue-button")
         }
     }
 }
