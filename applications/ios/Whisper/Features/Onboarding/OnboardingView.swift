@@ -205,7 +205,7 @@ struct OnboardingView: View {
     private var trackScene: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.snug) {
             sentRow(
-                "Staging database",
+                "Alarm code",
                 status: DeliveryStatus(
                     state: .opened, expiresAt: .now.addingTimeInterval(3600),
                     openedAt: .now.addingTimeInterval(-120)))

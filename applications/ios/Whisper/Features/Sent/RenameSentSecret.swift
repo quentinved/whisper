@@ -14,7 +14,7 @@ private struct RenameSentSecret: ViewModifier {
                 "Name this secret",
                 isPresented: Binding(get: { target != nil }, set: { if !$0 { target = nil } })
             ) {
-                TextField("e.g. Staging database", text: $draft)
+                TextField("e.g. Alarm code", text: $draft)
                     .accessibilityIdentifier("rename-field")
                 Button("Save") {
                     if let target { sent.rename(token: target.token, to: draft) }
